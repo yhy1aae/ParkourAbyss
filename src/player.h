@@ -18,7 +18,7 @@ struct Player {
     int facing = 1;               // 1 = looking right, -1 = looking left    (steps 3, 6)
 
     bool onGround = false;        // standing on a platform this frame        (steps 4, 5)
-    int jumpsLeft = 0;            // jumps left before landing again           (steps 4, 6)
+    int jumpsLeft = 0;            // jumps left before landing again           (step 6)
 
     float dashTimer = 0.0f;       // > 0 while a dash is going on              (step 6)
     bool canDash = true;          // one dash per jump; back to true on landing (step 6)

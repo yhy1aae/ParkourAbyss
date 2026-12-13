@@ -32,7 +32,7 @@ To build offline from your local raylib, add
 | Key | Action |
 |-----|--------|
 | ← → or A D (Q D on a French AZERTY keyboard) | Move |
-| SPACE | Jump (press again in the air to double jump) |
+| SPACE or ↑ | Jump: tap for a small hop, hold for a full jump (press again in the air to double jump) |
 | SPACE against a wall | Wall-jump |
 | SHIFT | Dash |
 | ENTER | Play again after a game over |
@@ -58,7 +58,7 @@ Player (Person A):
 - [x] 1. Setup
 - [x] 2. Structs
 - [x] 3. Draw and move the player
-- [ ] 4. Gravity and jumping
+- [x] 4. Gravity and jumping
 - [ ] 5. Collisions
 - [ ] 6. Double jump, dash and wall-jump
 

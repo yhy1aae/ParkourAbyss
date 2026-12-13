@@ -1,6 +1,7 @@
 // player.cpp - handles the player (Person A).
 
 #include "player.h"
+#include <vector>
 
 // ---- Tuning: change these numbers to change how the player feels ----
 const float MOVE_SPEED       = 300.0f;   // running speed (pixels per second)
@@ -61,34 +62,76 @@ static void JumpAndFall(Player& player, float dt) {
     player.body.y += player.velocity.y * dt;
 }
 
-// TEMPORARY - delete this in step 5, when platforms and walls become solid.
-// Until then the floor is the only thing to stand on, and the player stays on screen.
-static void KeepInRoomForNow(Player& player) {
-    if (player.body.x < 0) {
-        player.body.x = 0;
-    }
-    if (player.body.x > SCREEN_WIDTH - player.body.width) {
-        player.body.x = SCREEN_WIDTH - player.body.width;
-    }
+// ---- Step 5: collisions ----
+// The player moves on one axis at a time. After each move, anything solid it now
+// overlaps pushes it back out, on that same axis. Doing x and y separately is
+// what lets you slide along a wall or walk along a floor without getting stuck.
 
-    const float floorTop = SCREEN_HEIGHT - 40.0f;   // every room's floor is 40 px thick (level.cpp)
-    if (player.body.y + player.body.height >= floorTop) {
-        player.body.y = floorTop - player.body.height;   // stand on top of the floor
-        player.velocity.y = 0;
-        player.onGround = true;
-    } else {
-        player.onGround = false;
+// Everything the player can't go through: platforms, walls and closed doors.
+static std::vector<Rectangle> SolidsIn(const Level& level) {
+    std::vector<Rectangle> solids = level.platforms;
+    for (const Door& door : level.doors) {
+        if (!door.open) {
+            solids.push_back(door.rect);
+        }
+    }
+    return solids;
+}
+
+// After moving sideways: ran into something? Stop against its side.
+static void SolveCollisionsX(Player& player, const std::vector<Rectangle>& solids) {
+    for (const Rectangle& solid : solids) {
+        if (!CheckCollisionRecs(player.body, solid)) {
+            continue;
+        }
+        if (player.velocity.x > 0) {                       // moving right: hit its left side
+            player.body.x = solid.x - player.body.width;
+        } else if (player.velocity.x < 0) {                // moving left: hit its right side
+            player.body.x = solid.x + solid.width;
+        }
+        player.velocity.x = 0;
     }
 }
 
-void UpdatePlayer(Player& player, const Level& level, float dt) {
-    MoveSideways(player, dt);
-    JumpAndFall(player, dt);
-    KeepInRoomForNow(player);
+// After moving up or down: landed on something, or bumped your head?
+static void SolveCollisionsY(Player& player, const std::vector<Rectangle>& solids) {
+    player.onGround = false;
+    for (const Rectangle& solid : solids) {
+        if (!CheckCollisionRecs(player.body, solid)) {
+            continue;
+        }
+        if (player.velocity.y > 0) {                       // falling: stand on top of it
+            player.body.y = solid.y - player.body.height;
+            player.onGround = true;
+        } else if (player.velocity.y < 0) {                // going up: head hits its bottom
+            player.body.y = solid.y + solid.height;
+        }
+        player.velocity.y = 0;
+    }
+}
 
-    // Step 5: collisions with level.platforms and closed level.doors:
-    //         move on x and push the player out of anything it overlaps,
-    //         then do the same on y (that is also how you know onGround).
+// Is something solid right against the player's side? -1 = left, 1 = right, 0 = no.
+// The wall-jump in step 6 uses this.
+static int FindWallSide(const Player& player, const std::vector<Rectangle>& solids) {
+    const Rectangle& b = player.body;
+    Rectangle leftStrip  = { b.x - 1, b.y, 1, b.height };      // 1 px just left of the player
+    Rectangle rightStrip = { b.x + b.width, b.y, 1, b.height }; // 1 px just right of it
+    for (const Rectangle& solid : solids) {
+        if (CheckCollisionRecs(leftStrip, solid))  return -1;
+        if (CheckCollisionRecs(rightStrip, solid)) return 1;
+    }
+    return 0;
+}
+
+void UpdatePlayer(Player& player, const Level& level, float dt) {
+    std::vector<Rectangle> solids = SolidsIn(level);
+
+    MoveSideways(player, dt);              // step 3: moves body.x
+    SolveCollisionsX(player, solids);      // step 5
+    JumpAndFall(player, dt);               // step 4: moves body.y
+    SolveCollisionsY(player, solids);      // step 5: also finds onGround
+    player.wallSide = FindWallSide(player, solids);
+
     // Step 6: double jump, dash (SHIFT) and wall-jump.
 }
 

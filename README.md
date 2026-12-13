@@ -59,7 +59,7 @@ Player (Person A):
 - [x] 2. Structs
 - [x] 3. Draw and move the player
 - [x] 4. Gravity and jumping
-- [ ] 5. Collisions
+- [x] 5. Collisions
 - [ ] 6. Double jump, dash and wall-jump
 
 Rest of the game:

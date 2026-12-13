@@ -2,9 +2,21 @@
 
 #include "player.h"
 
+// ---- Tuning: change these numbers to change how the player feels ----
+const float MOVE_SPEED       = 300.0f;   // running speed (pixels per second)
+const float GRAVITY          = 1800.0f;  // how fast falling speeds up (pixels per second, per second)
+const float MAX_FALL_SPEED   = 900.0f;   // falling never gets faster than this
+const float JUMP_SPEED       = 700.0f;   // upward speed when a jump starts (~136 px high)
+const int   MAX_JUMPS        = 2;        // 2 = jump + double jump
+const float DASH_SPEED       = 900.0f;   // sideways speed during a dash
+const float DASH_TIME        = 0.15f;    // how long a dash lasts (seconds)
+const float WALL_SLIDE_SPEED = 120.0f;   // max falling speed while sliding down a wall
+const float WALL_JUMP_PUSH   = 350.0f;   // sideways speed away from the wall on a wall-jump
+const float WALL_JUMP_TIME   = 0.15f;    // how long that push can't be cancelled (seconds)
+
 void InitPlayer(Player& player, Vector2 start) {
+    player = Player{};   // every field back to its starting value from player.h
     player.body = { start.x, start.y, PLAYER_WIDTH, PLAYER_HEIGHT };
-    player.velocity = { 0.0f, 0.0f };
 }
 
 void UpdatePlayer(Player& player, const Level& level, float dt) {

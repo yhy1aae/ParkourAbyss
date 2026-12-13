@@ -56,7 +56,7 @@ Each `.cpp` has a matching `.h` with its structs and functions. Look for
 Player (Person A):
 
 - [x] 1. Setup
-- [ ] 2. Structs
+- [x] 2. Structs
 - [ ] 3. Draw and move the player
 - [ ] 4. Gravity and jumping
 - [ ] 5. Collisions

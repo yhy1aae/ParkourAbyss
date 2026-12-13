@@ -1,5 +1,5 @@
 #pragma once
-// level.h - the rooms: platforms, spikes, switches, doors and the exit.
+// level.h - the rooms: platforms, spikes, switches, doors, enemies and the exit.
 
 #include <vector>
 #include "raylib.h"
@@ -22,13 +22,15 @@ struct Switch {
 };
 
 struct Level {
-    std::vector<Rectangle> platforms;  // solid: floors, walls and ledges
+    const char* name = "";             // shown when you enter the room
+    const char* hint = "";             // a short tip shown at the top of the room
+    std::vector<Rectangle> platforms;  // solid: floor, ceiling, walls and ledges
     std::vector<Rectangle> spikes;     // touching one costs a life
     std::vector<Switch> switches;
     std::vector<Door> doors;
     std::vector<Enemy> enemies;
-    Vector2 playerStart;               // where the player appears (top-left corner)
-    Rectangle exit;                    // touch it to go to the next room
+    Vector2 playerStart = {};          // where the player appears (top-left corner)
+    Rectangle exit = {};               // the way out: touch it to go to the next room
 };
 
 // Builds room number `room` (0 = first room, ROOM_COUNT - 1 = last room).

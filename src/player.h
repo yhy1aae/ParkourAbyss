@@ -22,10 +22,16 @@ struct Player {
 
     float dashTimer = 0.0f;       // > 0 while a dash is going on              (step 6)
     bool canDash = true;          // one dash per jump; back to true on landing (step 6)
+    float dashCooldown = 0.0f;    // > 0 just after a dash: no new dash yet, even on the ground
 
     int wallSide = 0;             // touching a wall: -1 = left, 1 = right, 0 = none (steps 5, 6)
     float wallJumpTimer = 0.0f;   // > 0 just after a wall-jump, so holding the key
                                   // towards the wall can't cancel the push away (step 6)
+
+    // Feel (forgiving jumps and a landing squash):
+    float coyoteTimer = 0.0f;     // > 0 for a moment after running off a ledge: a jump still counts
+    float jumpBuffer = 0.0f;      // > 0 for a moment after pressing jump too early: jumps on landing
+    float squashTimer = 0.0f;     // > 0 just after landing: drawn a little squashed
 };
 
 void InitPlayer(Player& player, Vector2 start);

@@ -27,18 +27,37 @@ To build offline from your local raylib, add
 `-DFETCHCONTENT_SOURCE_DIR_RAYLIB=C:/raylib/raylib` to the first `cmake` command
 (in CLion: Settings → Build, Execution, Deployment → CMake → CMake options).
 
+## How to play
+
+Get through the 5 rooms to the **EXIT** without losing all 3 lives. Spikes and
+enemies cost a life and send you back to the start of the room; the clock keeps
+running. Touch an orange switch to open a door. Escape the last room to win:
+your time is saved to `besttime.txt` if it beats your best.
+
+| Room | Name | What it teaches |
+|------|------|-----------------|
+| 1 | The Way Out | Jumping, and a switch that opens the door to the exit |
+| 2 | Double Jump | Ledges too high for one jump |
+| 3 | The Gap | A spike pit too wide to jump: dash across |
+| 4 | The Pillar | A pillar too tall to jump: wall-jump up it |
+| 5 | Daylight | Everything together |
+
 ## Controls
 
 | Key | Action |
 |-----|--------|
+| ENTER | Start (and play again after a game over or a win) |
 | ← → or A D (Q D on a French AZERTY keyboard) | Move |
 | SPACE or ↑ | Jump: tap for a small hop, hold for a full jump |
 | SPACE again in the air | Double jump (one per jump; walking off a ledge leaves you only this one) |
 | SPACE while touching a wall in the air | Wall-jump: up and away from the wall, and your double jump comes back. Keep wall-jumping to climb a wall |
-| SHIFT | Dash in the direction you hold (or face): fast, straight, once per jump. The player turns white while dashing and darker when the dash is used up |
+| SHIFT | Dash in the direction you hold (or face): fast, straight, once per jump, with a short cooldown. The player turns white while dashing and darker until the dash is ready again |
 | — | Touching a wall in the air slides down it slowly |
-| ENTER | Play again after a game over |
+| P | Pause |
 | ESC | Quit |
+
+Jumping is forgiving: a jump pressed just after running off a ledge still counts,
+and a jump pressed just before landing happens when you land.
 
 ## Code structure
 
@@ -46,12 +65,11 @@ To build offline from your local raylib, add
 |------|--------------|
 | `src/main.cpp` | Starts the game: opens the window and runs the loop |
 | `src/player.cpp` | The player: movement, gravity, jumping, collisions, double jump, dash, wall-jump (Person A) |
-| `src/level.cpp` | Builds the 5 rooms: platforms, spikes, switches, doors and the exit |
-| `src/enemy.cpp` | Enemies that patrol back and forth |
-| `src/game.cpp` | Game state: current room, 3 lives, timer and the best time in `besttime.txt` |
+| `src/level.cpp` | Builds the 5 rooms: platforms, spikes, switches, doors, enemies and the exit |
+| `src/enemy.cpp` | Enemies that patrol back and forth: walkers on the ground, bats in the air |
+| `src/game.cpp` | Runs the game: title, pause, game over and win screens, lives, timer, switches, the exit and the best time in `besttime.txt` |
 
-Each `.cpp` has a matching `.h` with its structs and functions. Look for
-`TODO` comments to see what is still to do in each file.
+Each `.cpp` has a matching `.h` with its structs and functions.
 
 ## Progress
 
@@ -66,13 +84,13 @@ Player (Person A):
 
 Rest of the game:
 
-- [ ] Rooms 1–5 (room 1 is a test layout for now)
-- [ ] Enemies patrol
-- [ ] Spikes and enemies cost a life; game over at 0
-- [ ] Switches open doors
-- [ ] Exit leads to the next room; escaping the last room wins
-- [ ] Best time saved to and loaded from `besttime.txt`
-- [ ] Menus with raygui (optional)
+- [x] Rooms 1–5
+- [x] Enemies patrol
+- [x] Spikes and enemies cost a life; game over at 0
+- [x] Switches open doors
+- [x] Exit leads to the next room; escaping the last room wins
+- [x] Best time saved to and loaded from `besttime.txt`
+- [x] Title, pause, game over and win screens (drawn with raylib, no raygui needed)
 
 ## Hand-in
 

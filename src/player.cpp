@@ -19,9 +19,31 @@ void InitPlayer(Player& player, Vector2 start) {
     player.body = { start.x, start.y, PLAYER_WIDTH, PLAYER_HEIGHT };
 }
 
+// Step 3: read the left/right keys and move sideways.
+static void MoveSideways(Player& player, float dt) {
+    int direction = 0;                                    // -1 = left, 1 = right, 0 = stand still
+    if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  direction -= 1;
+    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) direction += 1;
+
+    player.velocity.x = direction * MOVE_SPEED;
+    if (direction != 0) {
+        player.facing = direction;                        // keep looking the way we last moved
+    }
+
+    player.body.x += player.velocity.x * dt;
+}
+
 void UpdatePlayer(Player& player, const Level& level, float dt) {
-    // Step 3: move left and right (arrow keys or A/D): set velocity.x,
-    //         then body.x += velocity.x * dt.
+    MoveSideways(player, dt);
+
+    // Until step 5 makes walls solid, at least keep the player on the screen.
+    if (player.body.x < 0) {
+        player.body.x = 0;
+    }
+    if (player.body.x > SCREEN_WIDTH - player.body.width) {
+        player.body.x = SCREEN_WIDTH - player.body.width;
+    }
+
     // Step 4: gravity: velocity.y += GRAVITY * dt every frame, then
     //         body.y += velocity.y * dt. SPACE on the ground sets velocity.y
     //         to a negative jump speed.
@@ -32,5 +54,12 @@ void UpdatePlayer(Player& player, const Level& level, float dt) {
 }
 
 void DrawPlayer(const Player& player) {
-    DrawRectangleRec(player.body, SKYBLUE);
+    const Rectangle& b = player.body;
+    DrawRectangleRec(b, SKYBLUE);
+    DrawRectangleLinesEx(b, 2, DARKBLUE);
+
+    // One eye on the side the player is facing, so you can see which way it looks.
+    Vector2 eye = { b.x + b.width / 2 + player.facing * 7, b.y + 14 };
+    DrawCircleV(eye, 5, WHITE);
+    DrawCircleV({ eye.x + player.facing * 2, eye.y }, 2, BLACK);
 }

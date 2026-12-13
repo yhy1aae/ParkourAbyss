@@ -21,30 +21,66 @@ void InitPlayer(Player& player, Vector2 start) {
     player.body = { start.x, start.y, PLAYER_WIDTH, PLAYER_HEIGHT };
 }
 
+// ---- Keys ----
+// Jump: SPACE or the up arrow. Dash: either SHIFT key.
+static bool JumpPressed()  { return IsKeyPressed(KEY_SPACE)  || IsKeyPressed(KEY_UP); }
+static bool JumpReleased() { return IsKeyReleased(KEY_SPACE) || IsKeyReleased(KEY_UP); }
+static bool DashPressed()  { return IsKeyPressed(KEY_LEFT_SHIFT) || IsKeyPressed(KEY_RIGHT_SHIFT); }
+
 // Step 3: read the left/right keys and move sideways.
+// Step 6 adds the dash, and the push away from a wall after a wall-jump.
 static void MoveSideways(Player& player, float dt) {
     int direction = 0;                                    // -1 = left, 1 = right, 0 = stand still
     if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  direction -= 1;
     if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) direction += 1;
 
-    player.velocity.x = direction * MOVE_SPEED;
-    if (direction != 0) {
-        player.facing = direction;                        // keep looking the way we last moved
+    // Step 6: start a dash, in the direction you hold (or the way you face).
+    // One dash per jump: canDash comes back when you land.
+    if (DashPressed() && player.canDash && player.dashTimer <= 0) {
+        if (direction != 0) {
+            player.facing = direction;
+        }
+        player.dashTimer = DASH_TIME;
+        player.canDash = false;
+        player.wallJumpTimer = 0;
+    }
+
+    if (player.dashTimer > 0) {
+        // Dashing: fast and straight, the keys can't steer it.
+        player.dashTimer -= dt;
+        player.velocity.x = player.facing * DASH_SPEED;
+    } else if (player.wallJumpTimer > 0) {
+        // Just wall-jumped: keep the push away from the wall for a moment.
+        player.wallJumpTimer -= dt;
+    } else {
+        // Normal running (step 3).
+        player.velocity.x = direction * MOVE_SPEED;
+        if (direction != 0) {
+            player.facing = direction;                    // keep looking the way we last moved
+        }
     }
 
     player.body.x += player.velocity.x * dt;
 }
 
-// Jump keys: SPACE or the up arrow.
-static bool JumpPressed()  { return IsKeyPressed(KEY_SPACE)  || IsKeyPressed(KEY_UP); }
-static bool JumpReleased() { return IsKeyReleased(KEY_SPACE) || IsKeyReleased(KEY_UP); }
-
 // Step 4: jumping, gravity and falling.
+// Step 6 adds the double jump, the wall-jump and sliding down walls.
 static void JumpAndFall(Player& player, float dt) {
-    // Jump: only from the ground for now (the double jump comes in step 6).
-    if (JumpPressed() && player.onGround) {
-        player.velocity.y = -JUMP_SPEED;     // negative = up
-        player.onGround = false;
+    if (JumpPressed()) {
+        if (!player.onGround && player.wallSide != 0) {
+            // Wall-jump: up, and pushed away from the wall.
+            player.velocity.y = -JUMP_SPEED;
+            player.velocity.x = -player.wallSide * WALL_JUMP_PUSH;
+            player.facing = -player.wallSide;
+            player.wallJumpTimer = WALL_JUMP_TIME;
+            player.jumpsLeft = MAX_JUMPS - 1;    // a wall-jump gives the double jump back
+            player.dashTimer = 0;                // jumping ends a dash
+        } else if (player.jumpsLeft > 0) {
+            // Jump from the ground, or the double jump in the air.
+            player.velocity.y = -JUMP_SPEED;     // negative = up
+            player.jumpsLeft--;
+            player.dashTimer = 0;
+        }
     }
 
     // Let go of jump while still going up: lose some speed, so a tap is a small hop
@@ -53,13 +89,35 @@ static void JumpAndFall(Player& player, float dt) {
         player.velocity.y *= JUMP_CUT;
     }
 
+    // A dash goes straight sideways: no gravity while it lasts.
+    if (player.dashTimer > 0) {
+        player.velocity.y = 0;
+        return;
+    }
+
     // Gravity pulls down a little more every frame, up to a top falling speed.
     player.velocity.y += GRAVITY * dt;
-    if (player.velocity.y > MAX_FALL_SPEED) {
-        player.velocity.y = MAX_FALL_SPEED;
+    float topSpeed = MAX_FALL_SPEED;
+    if (player.wallSide != 0 && !player.onGround) {
+        topSpeed = WALL_SLIDE_SPEED;             // step 6: sliding down a wall is slow
+    }
+    if (player.velocity.y > topSpeed) {
+        player.velocity.y = topSpeed;
     }
 
     player.body.y += player.velocity.y * dt;
+}
+
+// Step 6: landing gives back both jumps and the dash.
+static void RefillOnLanding(Player& player) {
+    if (player.onGround) {
+        player.jumpsLeft = MAX_JUMPS;
+        player.canDash = true;
+    } else if (player.jumpsLeft == MAX_JUMPS) {
+        // Walked off a ledge without jumping: the jump from the ground is gone,
+        // only the double jump is left.
+        player.jumpsLeft = MAX_JUMPS - 1;
+    }
 }
 
 // ---- Step 5: collisions ----
@@ -111,11 +169,13 @@ static void SolveCollisionsY(Player& player, const std::vector<Rectangle>& solid
 }
 
 // Is something solid right against the player's side? -1 = left, 1 = right, 0 = no.
-// The wall-jump in step 6 uses this.
+// The wall-jump in step 6 uses this. Only the middle of each side counts, so the
+// corner of a ledge you just walked off (or are standing next to) is not a "wall".
 static int FindWallSide(const Player& player, const std::vector<Rectangle>& solids) {
     const Rectangle& b = player.body;
-    Rectangle leftStrip  = { b.x - 1, b.y, 1, b.height };      // 1 px just left of the player
-    Rectangle rightStrip = { b.x + b.width, b.y, 1, b.height }; // 1 px just right of it
+    const float inset = 8.0f;                                    // skip 8 px at the top and bottom
+    Rectangle leftStrip  = { b.x - 1, b.y + inset, 1, b.height - 2 * inset };      // just left of the player
+    Rectangle rightStrip = { b.x + b.width, b.y + inset, 1, b.height - 2 * inset }; // just right of it
     for (const Rectangle& solid : solids) {
         if (CheckCollisionRecs(leftStrip, solid))  return -1;
         if (CheckCollisionRecs(rightStrip, solid)) return 1;
@@ -131,13 +191,20 @@ void UpdatePlayer(Player& player, const Level& level, float dt) {
     JumpAndFall(player, dt);               // step 4: moves body.y
     SolveCollisionsY(player, solids);      // step 5: also finds onGround
     player.wallSide = FindWallSide(player, solids);
-
-    // Step 6: double jump, dash (SHIFT) and wall-jump.
+    RefillOnLanding(player);               // step 6
 }
 
 void DrawPlayer(const Player& player) {
     const Rectangle& b = player.body;
-    DrawRectangleRec(b, SKYBLUE);
+
+    // The colour shows the dash: white while dashing, darker when it's used up.
+    Color color = SKYBLUE;
+    if (player.dashTimer > 0) {
+        color = WHITE;
+    } else if (!player.canDash) {
+        color = Color{ 70, 120, 170, 255 };
+    }
+    DrawRectangleRec(b, color);
     DrawRectangleLinesEx(b, 2, DARKBLUE);
 
     // One eye on the side the player is facing, so you can see which way it looks.

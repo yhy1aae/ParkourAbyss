@@ -27,14 +27,16 @@ To build offline from your local raylib, add
 `-DFETCHCONTENT_SOURCE_DIR_RAYLIB=C:/raylib/raylib` to the first `cmake` command
 (in CLion: Settings → Build, Execution, Deployment → CMake → CMake options).
 
-## Controls (planned)
+## Controls
 
 | Key | Action |
 |-----|--------|
 | ← → or A D (Q D on a French AZERTY keyboard) | Move |
-| SPACE or ↑ | Jump: tap for a small hop, hold for a full jump (press again in the air to double jump) |
-| SPACE against a wall | Wall-jump |
-| SHIFT | Dash |
+| SPACE or ↑ | Jump: tap for a small hop, hold for a full jump |
+| SPACE again in the air | Double jump (one per jump; walking off a ledge leaves you only this one) |
+| SPACE while touching a wall in the air | Wall-jump: up and away from the wall, and your double jump comes back. Keep wall-jumping to climb a wall |
+| SHIFT | Dash in the direction you hold (or face): fast, straight, once per jump. The player turns white while dashing and darker when the dash is used up |
+| — | Touching a wall in the air slides down it slowly |
 | ENTER | Play again after a game over |
 | ESC | Quit |
 
@@ -60,7 +62,7 @@ Player (Person A):
 - [x] 3. Draw and move the player
 - [x] 4. Gravity and jumping
 - [x] 5. Collisions
-- [ ] 6. Double jump, dash and wall-jump
+- [x] 6. Double jump, dash and wall-jump
 
 Rest of the game:
 

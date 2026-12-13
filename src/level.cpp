@@ -6,9 +6,11 @@
 const float FLOOR_Y = 680.0f;   // top of the floor
 const float WALL = 40.0f;       // thickness of the floor and the side walls
 
-// Every room has a floor and a wall on each side.
+// Every room has a floor, a ceiling and a wall on each side.
+// (Without the ceiling, the player could wall-jump up a side wall and out of the room.)
 static void AddFloorAndWalls(Level& level) {
     level.platforms.push_back({ 0, FLOOR_Y, SCREEN_WIDTH, WALL });               // floor
+    level.platforms.push_back({ 0, 0, SCREEN_WIDTH, WALL });                     // ceiling
     level.platforms.push_back({ 0, 0, WALL, SCREEN_HEIGHT });                    // left wall
     level.platforms.push_back({ SCREEN_WIDTH - WALL, 0, WALL, SCREEN_HEIGHT });  // right wall
 }

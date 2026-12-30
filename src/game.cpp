@@ -1,13 +1,9 @@
-// game.cpp - runs the game: screens, lives, timer, switches, the exit and the best time.
-
 #include "game.h"
 #include <fstream>
 
 const char* const BEST_TIME_FILE = "besttime.txt";
-const float BANNER_TIME = 2.5f;      // how long a room's name shows (seconds)
-const float HIT_FLASH_TIME = 0.4f;   // how long the red flash lasts after losing a life
-
-// ---- Best time (besttime.txt holds one number: the best time in seconds) ----
+const float BANNER_TIME = 2.5f;
+const float HIT_FLASH_TIME = 0.4f;
 
 float LoadBestTime() {
     std::ifstream file(BEST_TIME_FILE);
@@ -15,7 +11,7 @@ float LoadBestTime() {
     if (file >> seconds && seconds > 0.0f) {
         return seconds;
     }
-    return 0.0f;                     // no file yet, or nothing valid in it
+    return 0.0f;
 }
 
 void SaveBestTime(float seconds) {
@@ -23,13 +19,11 @@ void SaveBestTime(float seconds) {
     file << seconds << "\n";
 }
 
-// ---- Starting things ----
-
 void InitGame(Game& game) {
     game = Game{};
     game.bestTime = LoadBestTime();
     game.state = GameState::Title;
-    LoadRoom(game, 0);               // room 1 is drawn behind the title screen
+    LoadRoom(game, 0);
     game.bannerTimer = 0.0f;
 }
 
@@ -44,18 +38,14 @@ void StartRun(Game& game) {
 
 void LoadRoom(Game& game, int room) {
     game.room = room;
-    game.level = BuildRoom(room);    // a fresh room: doors closed, enemies back at their start
+    game.level = BuildRoom(room);
     InitPlayer(game.player, game.level.playerStart);
     game.bannerTimer = BANNER_TIME;
 }
 
-// ---- What happens while playing ----
-
-// Touching spikes or an enemy, or falling out of the room?
 static bool TouchesHazard(const Game& game) {
     const Rectangle& body = game.player.body;
 
-    // The hit boxes are a little smaller than what is drawn, so a near miss looks like one.
     for (const Rectangle& s : game.level.spikes) {
         Rectangle hit = { s.x + 2, s.y + 6, s.width - 4, s.height - 6 };
         if (CheckCollisionRecs(body, hit)) return true;
@@ -74,7 +64,7 @@ static void LoseLife(Game& game) {
         game.state = GameState::GameOver;
         return;
     }
-    LoadRoom(game, game.room);       // back to the start of this room, the clock keeps running
+    LoadRoom(game, game.room);
     game.bannerTimer = 0.0f;
 }
 
@@ -126,7 +116,6 @@ void UpdateGame(Game& game, float dt) {
 
     const Rectangle& body = game.player.body;
 
-    // Touching a switch presses it and opens its door.
     for (Switch& sw : game.level.switches) {
         if (!sw.pressed && CheckCollisionRecs(body, sw.rect)) {
             sw.pressed = true;
@@ -141,7 +130,6 @@ void UpdateGame(Game& game, float dt) {
         return;
     }
 
-    // The exit leads to the next room, or out of the cave after the last one.
     if (CheckCollisionRecs(body, game.level.exit)) {
         if (game.room + 1 < ROOM_COUNT) {
             LoadRoom(game, game.room + 1);
@@ -151,27 +139,21 @@ void UpdateGame(Game& game, float dt) {
     }
 }
 
-// ---- Drawing ----
-
-// A time as minutes:seconds.hundredths, e.g. 1:05.32
 static const char* FormatTime(float seconds) {
     int minutes = (int)seconds / 60;
     return TextFormat("%d:%05.2f", minutes, seconds - minutes * 60);
 }
 
-// Draws text centred horizontally on the screen.
 static void DrawCentered(const char* text, int y, int size, Color color) {
     int width = MeasureText(text, size);
     DrawText(text, (SCREEN_WIDTH - width) / 2, y, size, color);
 }
 
-// Darkens everything drawn so far, so text on top is easy to read.
 static void DrawShade(unsigned char alpha) {
     DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, Color{ 0, 0, 0, alpha });
 }
 
 static void DrawHud(const Game& game) {
-    // The HUD sits on the ceiling.
     DrawText(TextFormat("Room %d/%d", game.room + 1, ROOM_COUNT), 60, 11, 20, RAYWHITE);
     DrawText("Lives:", 200, 11, 20, RAYWHITE);
     for (int i = 0; i < START_LIVES; i++) {
@@ -214,11 +196,10 @@ static void DrawTitle(const Game& game) {
 }
 
 void DrawGame(const Game& game) {
-    ClearBackground(Color{ 16, 14, 22, 255 });   // dark cave
+    ClearBackground(Color{ 16, 14, 22, 255 });
 
     DrawLevel(game.level);
     if (game.state != GameState::Title) {
-        // The room's tip, just under the ceiling (drawn behind the player).
         DrawCentered(game.level.hint, 52, 20, Color{ 170, 165, 190, 255 });
     }
     for (const Enemy& enemy : game.level.enemies) {

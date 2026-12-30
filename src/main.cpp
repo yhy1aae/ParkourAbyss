@@ -1,5 +1,3 @@
-// main.cpp - starts the game.
-
 #include "raylib.h"
 #include "game.h"
 
@@ -10,11 +8,10 @@ int main() {
     Game game;
     InitGame(game);
 
-    while (!WindowShouldClose()) {   // ESC or the window's X closes the game
-        float dt = GetFrameTime();   // seconds since the last frame
+    while (!WindowShouldClose()) {
+        float dt = GetFrameTime();
         if (dt > 0.05f) {
-            dt = 0.05f;  // a very long frame (e.g. while dragging the window)
-                         // must not make the player fall through a platform
+            dt = 0.05f;
         }
 
         UpdateGame(game, dt);
